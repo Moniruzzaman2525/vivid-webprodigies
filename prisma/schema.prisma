@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  email              String              @unique
+  name               String
+  clerkId            String              @unique
+  createAt           DateTime            @default(now())
+  lemonSqueezyApiKey String?
+  profileImage       String?
+  storeId            String?
+  subscription       Boolean?            @default(false)
+  updateAt           DateTime            @updatedAt
+  webhookSecret      String?
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  Project            Project[]           @relation("OwnedProjects")
+  PurchasedProjects  PurchasedProjects[]
+}
+
+model Project {
+  id                String              @id @default(cuid())
+  title             String
+  createAt          DateTime            @default(now())
+  updateAt          DateTime            @updatedAt
+  slides            Json?
+  userId            String              @db.Uuid
+  outlines          String[]
+  isDeleted         Boolean             @default(false)
+  isSellable        Boolean             @default(false)
+  variantId         String?
+  thumbnail         String?
+  themeName         String              @default("light")
+  User              User                @relation("OwnedProjects", fields: [userId], references: [id])
+  PurchasedProjects PurchasedProjects[]
+}
+
+model PurchasedProjects {
+  A       String
+  B       String  @db.Uuid
+  Project Project @relation(fields: [A], references: [id], onDelete: Cascade)
+  User    User    @relation(fields: [B], references: [id], onDelete: Cascade)
+
+  @@id([A, B], map: "_PurchasedProjects_AB_pkey")
+  @@index([B], map: "_PurchasedProjects_B_index")
+  @@map("_PurchasedProjects")
+}
